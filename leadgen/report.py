@@ -48,7 +48,7 @@ def write_html(leads: list[Lead], path: Path) -> None:
             f'<tr class="t{r["tier"]}"><td>{r["tier"]}</td><td>{r["score"]}</td><td>{e(r["stage"])}</td>'
             f'<td><a href="{e(r["url"])}" target="_blank" rel="noopener">{e(r["title"])}</a>'
             f'<div class="why">{e(r["why"])}</div></td><td>{e(r["buyer"])}<br><small>{e(r["province"])} · {e(r["source"])}</small></td>'
-            f'<td>{e(r["notice_type"])}</td><td>{r["closing"][:10]}</td><td>{r["days_left"]}</td>'
+            f'<td>{e(r["notice_type"])}</td><td>{r["closing"][:10] or str(r["contract_end"])}</td><td>{r["days_left"]}</td>'
             f'<td>{"" if r["est_value"] == "" else "$" + format(r["est_value"], ",")}</td><td>{contact}</td></tr>')
     path.write_text(f"""<!doctype html><meta charset="utf-8"><title>Training leads {date.today()}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">

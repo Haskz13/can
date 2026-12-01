@@ -29,6 +29,9 @@ class Opportunity:
     contact_phone: str
     url: str
     attachments: list[str] = field(default_factory=list)
+    amount: float | None = None   # known contract value (award data)
+    incumbent: str = ""
+    kind: str = "tender"          # "tender" | "recompete"
 
 
 @dataclass
@@ -43,4 +46,4 @@ class Lead:
     days_left: int | None
     days_since_published: int | None
     reasons: list[str]
-    stage: str  # "open bid" | "early signal"
+    stage: str  # "open bid" | "early signal" | "re-compete"

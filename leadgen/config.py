@@ -19,8 +19,12 @@ class Config:
     provinces: list[str] = field(default_factory=list)  # empty = all
     buyers: list[str] = field(default_factory=list)     # substring match; boost, not filter
     cache_dir: str = "data"
-    sources: list[str] = field(default_factory=lambda: ["canadabuys", "seao"])
+    sources: list[str] = field(default_factory=lambda: ["canadabuys", "seao", "awards"])
     seao_weeks: int = 7             # weekly SEAO files to read (~18 MB each)
+    award_years: int = 3            # fiscal-year award files to read (multi-year contracts started earlier)
+    recompete_min_days: int = 60    # contract ends at least this far out
+    recompete_max_days: int = 540
+    min_recompete_value: float = 25000
     import_dir: str = "imports"     # CSV exports from MERX / Biddingo / Tenders On Time etc.
     import_columns: dict[str, list[str]] = field(default_factory=dict)  # extra column aliases
 

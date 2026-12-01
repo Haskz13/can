@@ -7,7 +7,7 @@ from pathlib import Path
 from . import config as cfgmod, report
 from .scoring import rank
 from . import portals
-from .sources import canadabuys, csv_import, seao
+from .sources import awards, canadabuys, csv_import, seao
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -17,7 +17,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--offline", action="store_true", help="use cached feeds only")
     p.add_argument("--top", type=int, default=15, help="rows to print")
     p.add_argument("--min-score", type=int)
-    p.add_argument("--sources", help="comma list: canadabuys,seao (overrides config); imports/ CSVs are always read")
+    p.add_argument("--sources", help="comma list: canadabuys,seao,awards (overrides config); imports/ CSVs are always read")
     p.add_argument("--portals", action="store_true", help="list every Canadian portal and how it is covered, then exit")
     p.add_argument("--focus", action="append", help="extra topic keyword (repeatable)")
     a = p.parse_args(argv)
@@ -42,6 +42,9 @@ def main(argv: list[str] | None = None) -> int:
                 opps += canadabuys.fetch(cache, offline=a.offline)
             elif name == "seao":
                 opps += seao.fetch(cache / "seao", cfg.seao_weeks, offline=a.offline)
+            elif name == "awards":
+                found = awards.fetch(cache / "awards", cfg.award_years, cfg.recompete_min_days, cfg.recompete_max_days, offline=a.offline)
+                opps += [o for o in found if (o.amount or 0) >= cfg.min_recompete_value]
             else:
                 print(f"unknown source {name!r}", file=sys.stderr)
         except Exception as e:  # one portal being down must not sink the run
@@ -63,7 +66,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"{len(opps)} notices scanned -> {len(leads)} leads ({sum(l.tier == 'A' for l in leads)} tier A). Wrote {out}/leads.{{csv,json,html}}")
     for l in leads[: a.top]:
         cl = f"{l.days_left}d" if l.days_left is not None else "n/a"
-        print(f"[{l.tier}] {l.score:>3}  {cl:>5}  {l.opp.source[:10]:<10} {l.opp.buyer[:30]:<30}  {l.opp.title[:70]}")
+        val = f"${l.est_value / 1000:,.0f}k" if l.est_value else "-"
+        print(f"[{l.tier}] {l.score:>3}  {cl:>5} {val:>8}  {l.opp.source[:10]:<10} {l.stage[:10]:<10} {l.opp.buyer[:30]:<30}  {l.opp.title[:70]}")
     return 0
 
 

@@ -9,3 +9,9 @@ focus = ["leadership", "cybersecurity", "project management"]   # your training 
 exclude = ["explosive", "firearm"]
 provinces = []           # e.g. ["Ontario", "Quebec"]; empty = all
 buyers = []              # boost specific departments, e.g. ["Canada School of Public Service"]
+
+sources = ["canadabuys", "seao", "awards"]
+award_years = 3            # fiscal years of award notices to scan
+recompete_min_days = 60    # incumbent contract must end at least this far out
+recompete_max_days = 540
+min_recompete_value = 25000

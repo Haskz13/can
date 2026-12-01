@@ -92,7 +92,7 @@ def relevance(o: Opportunity, cfg: Config) -> tuple[int, list[str]]:
 def value(o: Opportunity, est: float | None) -> tuple[int, list[str]]:
     text, reasons, score = _text(o), [], 0
     if est:
-        score += 30 if est >= 500_000 else 22 if est >= 100_000 else 12
+        score += 40 if est >= 2_000_000 else 30 if est >= 500_000 else 22 if est >= 100_000 else 12
         reasons.append(f"stated value ~${est:,.0f}")
     if o.contract_start and o.contract_end and o.contract_end > o.contract_start:
         yrs = (o.contract_end - o.contract_start).days / 365
@@ -116,7 +116,18 @@ def value(o: Opportunity, est: float | None) -> tuple[int, list[str]]:
     return min(score, 100), reasons
 
 
+def _recompete_timing(o: Opportunity, cfg: Config, today: date):
+    """Incumbent contract ends in N days: best window is 4-12 months out, when buyers plan the next procurement."""
+    left = (o.contract_end - today).days if o.contract_end else None
+    if left is None or left < cfg.recompete_min_days or left > cfg.recompete_max_days:
+        return 0, left, None, "re-compete", []
+    pts = 35 if 120 <= left <= 365 else 22 if left < 120 else 15
+    return pts, left, None, "re-compete", [f"incumbent {o.incumbent or 'unknown'}; contract ends {o.contract_end} ({left}d)"]
+
+
 def timing(o: Opportunity, cfg: Config, today: date) -> tuple[int, int | None, int | None, str, list[str]]:
+    if o.kind == "recompete":
+        return _recompete_timing(o, cfg, today)
     days_left = (o.closing.date() - today).days if o.closing else None
     age = (today - o.published).days if o.published else None
     early = any(t in o.notice_type.lower() for t in EARLY_TYPES)
@@ -151,19 +162,19 @@ def score_opportunity(o: Opportunity, cfg: Config, today: date | None = None) ->
     rel, r1 = relevance(o, cfg)
     if rel < 24:
         return None
-    est = _money(o.description)
+    est = o.amount or _money(o.description)
     val, r2 = value(o, est)
     tim, days_left, age, stage, r3 = timing(o, cfg, today)
     if tim == 0:
         return None
-    if age is not None and age > (cfg.early_signal_days if stage == "early signal" else cfg.max_age_days):
+    if stage != "re-compete" and age is not None and age > (cfg.early_signal_days if stage == "early signal" else cfg.max_age_days):
         return None
-    if days_left is not None and days_left > cfg.max_days_left and stage != "early signal":
+    if days_left is not None and days_left > cfg.max_days_left and stage == "open bid":
         return None
     boost = 5 if any(b.lower() in o.buyer.lower() for b in cfg.buyers) else 0
     # relevance gates everything: a valuable, timely non-training deal is not a lead
     total = round(min(rel * 1.6, 100) * 0.5 + val * 0.25 + tim * (25 / 35) + boost)
-    tier = "A" if total >= 70 else "B" if total >= 55 else "C"
+    tier = "A" if total >= 80 else "B" if total >= 65 else "C"
     if total < cfg.min_score:
         return None
     return Lead(o, min(total, 100), tier, rel, val, tim, est, days_left, age, r1 + r2 + r3, stage)

@@ -18,11 +18,17 @@ No dependencies beyond Python 3.11.
 - **Value (25%)** – the federal feed has no dollar amounts, so value is inferred: `$` figures in the text, contract term, standing offers / supply arrangements, multi-year/option years, cohort or headcount hints.
 - **Timing (25%)** – days until close (bids closing in < `min_days_left` are dropped), freshness of the posting. RFIs, ACANs, ITQs and supply-arrangement notices are flagged **early signal** and stay live longer: the best time to contact the buyer is before the RFP.
 
-Tier A ≥ 70, B ≥ 55, C otherwise.
+Tier A ≥ 80, B ≥ 65, C otherwise.
+
+## Re-compete leads (award notices)
+The `awards` source reads CanadaBuys award notices (last 3 fiscal years) and surfaces **training contracts that expire in
+2–18 months** (`recompete_min_days` / `recompete_max_days`) worth at least `min_recompete_value` (default $25k). Each shows the
+real contract value, the incumbent supplier, the end date and the buyer's contact. The sweet spot is 4–12 months out, before the next RFP.
+Stage is shown as `re-compete`; the "Days" column then means days until the contract ends.
 
 ## Limits / next steps
 - Only CanadaBuys today. Provincial and municipal portals (MERX, BC Bid, SEAO, Alberta Purchasing Connection, Ontario Tenders Portal) plug in as new modules in `leadgen/sources/` returning `Opportunity` objects.
-- Award notices / contract history (incumbent, value, expiry → re-compete forecasting) would add real dollar values.
+- Award data is federal only; Quebec's SEAO contract releases could add provincial re-competes.
 
 ## Provincial and multi-portal coverage
 `python -m leadgen --portals` lists every federal, provincial, territorial and municipal portal and how it is covered.
